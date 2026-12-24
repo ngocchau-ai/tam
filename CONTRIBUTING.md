@@ -6,7 +6,7 @@ Issues and pull requests are welcome in English or Vietnamese. / Bạn có thể
 
 ### macOS
 
-The decoder builds for Apple silicon, but we have not seen it run on a Mac yet (`make z3check && sh tests/run.sh ./z3check`). What is missing is a way to show the table to llama.cpp as a file. `src/z3run_linux.cpp` speaks the Linux FUSE protocol directly, so it does not carry over as it is. A reader based on macFUSE or FUSE-T would be a good start, and other ideas are welcome.
+The decoder already builds and passes its tests on Apple silicon (`make z3check && sh tests/run.sh ./z3check`). What is missing is a way to show the table to llama.cpp as a file. `src/z3run_linux.cpp` speaks the Linux FUSE protocol directly, so it does not carry over as it is. A reader based on macFUSE or FUSE-T would be a good start, and other ideas are welcome.
 
 *Done when:* `z3run table.z3 -- llama-completion ...` works on a Mac, the mounted file matches the output of `z3check`, it cannot be written to, and it is unmounted when the program ends or is killed.
 

@@ -50,7 +50,7 @@ The decoder, the Linux and Windows readers, the file format and a test table are
 
 There are three places where a contribution would matter most:
 
-1. **macOS.** The decoder builds for Apple silicon but has not been run on a Mac yet. What is missing is the part that shows the table as a file.
+1. **macOS.** The decoder already passes its tests on Apple silicon. What is missing is the part that shows the table as a file.
 2. **ARM.** The Linux reader builds on ARM64 and passes its tests. It needs someone to try a real model, and a faster NEON decoder.
 3. **GPU.** All blocks have the same size and are independent, so a CUDA, Vulkan or Metal decoder could unpack thousands at once. Nobody has written one yet.
 

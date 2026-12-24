@@ -41,7 +41,7 @@ What these numbers do not show: they measure the change caused by the table, not
 | Linux x86-64 | works | works, tested with the full models |
 | Windows x86-64 | works | works, tested with the full Qwen model |
 | Linux ARM64 | tested in CI | mounting tested in CI; not tried with a real model |
-| macOS (Apple silicon) | builds; not run on a Mac yet | **not available, help wanted** |
+| macOS (Apple silicon) | tested in CI | **not available, help wanted** |
 | GPU decoding | **not available, help wanted** | the core was only tested on CPU (`-ngl 0`) |
 
 ## Use
