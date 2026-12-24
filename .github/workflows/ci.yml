@@ -1,0 +1,30 @@
+name: build
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  linux:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y fuse3
+      - run: uname -m && make
+      - run: make test
+  macos-decoder:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: uname -m && make z3check
+      - run: sh tests/run.sh ./z3check
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - shell: bash
+        run: g++ -O3 -s -static -std=c++17 -mavx2 -mfma -mf16c src/z3run_windows.cpp -o z3run.exe -lshell32
+      - shell: bash
+        run: ./z3run.exe tests/small.z3 --check | tee out.txt && grep -q "fingerprint ad5dabcafd358c2c" out.txt

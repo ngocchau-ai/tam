@@ -1,0 +1,79 @@
+# Tam
+
+[Tiếng Việt](README.vi.md) · [Announcement](blog/introducing-tam.md) · [File format](docs/FORMAT.md) · [Contributing](CONTRIBUTING.md)
+
+**Run language models with huge embedding tables from a table stored at 3 bits per value, with unmodified llama.cpp.**
+
+*Tam* comes from *tằm*, the Vietnamese word for silkworm. A silkworm folds itself into a small, tight cocoon and comes out with wings.
+
+> **Experimental.** Tam is a test project of NgocChau-AI's asymmetric compression process: packing is slow and done once, unpacking is quick and done on demand. It is meant for trying out and evaluating, not for production use.
+
+## What it does
+
+Some recent models keep a very large lookup table next to the network (`per_layer_token_embd` in GGUF files). In Qwen4-35B-A3B that table alone is 40.96 GB in BF16. Only a few rows are needed for each token.
+
+Tam stores the table in a `.z3` file at 3 bits per value. The `z3run` program shows it to llama.cpp as an ordinary read-only GGUF file and decodes only the rows that are read. llama.cpp is not patched, and nothing is unpacked to disk.
+
+| | Table before | Table with Tam | Whole model before | Whole model with Tam |
+|---|---|---|---|---|
+| Qwen4-35B-A3B (Unsloth UD-IQ1_S core) | 11.52 GB (IQ4_NL) | **7.68 GB** | 21.27 GB | **17.43 GB** |
+| Gemma 4 E2B (Unsloth Q4_K_M core) | 1.61 GB (Q5_K) | **0.88 GB** | 3.11 GB | **2.37 GB** |
+
+The Qwen model can be downloaded: [ngocchau-ai/Qwen4-35b-NC-z3](https://huggingface.co/ngocchau-ai/Qwen4-35b-NC-z3). The Gemma table was made for testing and is not published.
+
+## Results
+
+Perplexity change against the "before" model above, same core. Lower is better. CPU, context 256, 32 windows per text, official llama.cpp `d5805a3` on Linux.
+
+| | Math | Vietnamese | Code | Wikitext | Geometric mean |
+|---|---|---|---|---|---|
+| Qwen4-35B-A3B | +0.62% | -0.01% | +0.72% | +0.62% | **+0.49%** |
+| Gemma 4 E2B | +0.55% | +1.14% | -1.02% | -2.90% | **-0.57%** |
+
+Qwen generation speed, 4 threads: 5.53 → 5.44 tok/s on a Linux VM, 11.42 → 11.04 tok/s on a Windows laptop (i5-12450H).
+
+What these numbers do not show: they measure the change caused by the table, not the loss of the core against the original model. The texts are short (8,192 tokens each), and no task benchmarks were run. The Gemma result is noisy (the 95% interval is 1.6 to 3.1 points either way for each text), so read it as "no measurable loss", not as an improvement.
+
+## Status
+
+| Platform | Decoder | Running llama.cpp |
+|---|---|---|
+| Linux x86-64 | works | works, tested with the full models |
+| Windows x86-64 | works | works, tested with the full Qwen model |
+| Linux ARM64 | tested in CI | mounting tested in CI; not tried with a real model |
+| macOS (Apple silicon) | tested in CI | **not available, help wanted** |
+| GPU decoding | **not available, help wanted** | the core was only tested on CPU (`-ngl 0`) |
+
+## Use
+
+You need a llama.cpp build with the `--ple` option and support for your model.
+
+**Linux** (package `fuse3`):
+
+```bash
+git clone https://github.com/ngocchau-ai/tam && cd tam && make
+./z3run table.z3 -- /path/to/llama-server -m core.gguf -c 4096
+```
+
+**Windows** (needs the [Dokan 2](https://github.com/dokan-dev/dokany/releases) driver; the build command is for MinGW-w64):
+
+```powershell
+g++ -O3 -s -static -std=c++17 -mavx2 -mfma -mf16c src/z3run_windows.cpp -o z3run.exe -lshell32
+.\z3run.exe table.z3 -- C:\path\to\llama-server.exe -m core.gguf -c 4096
+```
+
+`z3run` adds `--ple <table>` to the command and cleans up when the program exits. `--mount` only shows the table, for programs you start yourself. `--check` decodes the whole table and prints its fingerprint. Ready-made programs are in the Hugging Face repository.
+
+llama.cpp reads tables of 4 GiB or less into memory in full. Add `--lazy-mode on` to read them row by row.
+
+## What is open
+
+The decoder, the readers and the file format are open under Apache-2.0. The compressor that makes `.z3` files is not published. If you would like a model packed, open an issue; it needs a BF16, F16 or F32 table whose width is a multiple of 128.
+
+## Help wanted
+
+We are looking for people to bring Tam to **macOS, ARM and GPUs**. [CONTRIBUTING.md](CONTRIBUTING.md) lists the tasks and how to check your work.
+
+## Licence and credits
+
+Apache-2.0, see [LICENSE](LICENSE) and [NOTICE](NOTICE). Tam builds on well-known ideas: Hadamard transforms, trellis-coded quantization and range coding. It depends on [llama.cpp](https://github.com/ggml-org/llama.cpp) and its option for external embedding tables. The tests use models by the Qwen team, Google and [Unsloth](https://huggingface.co/unsloth); this project is not affiliated with them.

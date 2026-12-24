@@ -1,0 +1,9 @@
+Tam
+Copyright 2026 NgocChau-AI
+
+src/dokan/ contains header files of the Dokan library, copyright Google, Inc., Adrien J. and Maxime C.,
+licensed under the GNU Lesser General Public License version 3 or later (src/dokan/COPYING.LESSER, src/dokan/COPYING).
+The library itself is not included; it is installed separately and loaded at run time.
+
+tests/small.z3 is derived from the first 4,096 rows of the per-layer embedding table of Qwen4-35B-A3B
+by the Qwen team (Apache License 2.0), read from the BF16 conversion published by Unsloth and recompressed.
