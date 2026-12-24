@@ -50,7 +50,7 @@ Phần giải nén, chương trình đọc cho Linux và Windows, định dạng
 
 Có ba việc cần đóng góp nhất:
 
-1. **macOS.** Phần giải nén đã qua kiểm tra trên chip Apple. Còn thiếu phần giúp hệ thống thấy bảng nén như một file.
+1. **macOS.** Phần giải nén đã biên dịch được cho chip Apple nhưng chưa chạy thử trên máy Mac. Còn thiếu phần giúp hệ thống thấy bảng nén như một file.
 2. **ARM.** Chương trình đọc cho Linux đã biên dịch và qua kiểm tra trên ARM64. Cần người chạy thử với model thật, và một bản giải nén nhanh hơn dùng NEON.
 3. **GPU.** Các khối có cùng kích thước và độc lập với nhau, nên bộ giải nén viết bằng CUDA, Vulkan hoặc Metal có thể mở hàng nghìn khối cùng lúc. Hiện chưa ai viết phần này.
 
