@@ -1,10 +1,10 @@
-# Tam
+# Tam: Kén Tằm
 
-[Tiếng Việt](README.vi.md) · [Announcement](blog/introducing-tam.md) · [File format](docs/FORMAT.md) · [Contributing](CONTRIBUTING.md)
+[Announcement](blog/introducing-tam.md) · [File format](docs/FORMAT.md) · [Contributing](CONTRIBUTING.md)
 
 **Run language models with huge embedding tables from a table stored at 3 bits per value, with unmodified llama.cpp.**
 
-*Tam* comes from *tằm*, the Vietnamese word for silkworm. A silkworm folds itself into a small, tight cocoon and comes out with wings.
+**About the name.** *Kén Tằm* is Vietnamese for "silkworm cocoon", and *Tam* is its short form, written without accents. A silkworm wraps itself in a small, tight cocoon and later comes out with wings. The project follows the same idea: pack a model tightly now, so that it can open up into something brighter later.
 
 > **Experimental.** Tam is a test project of NgocChau-AI's asymmetric compression process: packing is slow and done once, unpacking is quick and done on demand. It is meant for trying out and evaluating, not for production use.
 
