@@ -2,7 +2,7 @@
 
 [Announcement](blog/introducing-tam.md) · [File format](docs/FORMAT.md) · [Contributing](CONTRIBUTING.md)
 
-**Run language models with huge embedding tables from a table stored at 3 bits per value, with unmodified llama.cpp.**
+**Run language models with huge embedding tables from a table stored at 2.5 to 3 bits per value, with unmodified llama.cpp.**
 
 **About the name.** *Kén Tằm* is Vietnamese for "silkworm cocoon", and *Tam* is its short form, written without accents. A silkworm wraps itself in a small, tight cocoon and later comes out with wings. The project follows the same idea: pack a model tightly now, so that it can open up into something brighter later.
 
@@ -12,14 +12,15 @@
 
 Some recent models keep a very large lookup table next to the network (`per_layer_token_embd` in GGUF files). In Qwen4-35B-A3B that table alone is 40.96 GB in BF16. Only a few rows are needed for each token.
 
-Tam stores the table in a `.z3` file at 3 bits per value. The `z3run` program shows it to llama.cpp as an ordinary read-only GGUF file and decodes only the rows that are read. llama.cpp is not patched, and nothing is unpacked to disk.
+Tam stores the table in a `.z3` file at 2.5 to 3 bits per value. The `z3run` program shows it to llama.cpp as an ordinary read-only GGUF file and decodes only the rows that are read. llama.cpp is not patched, and nothing is unpacked to disk.
 
 | | Table before | Table with Tam | Whole model before | Whole model with Tam |
 |---|---|---|---|---|
+| Qwen4-35B-A3B (own Q4 core) | 40.96 GB (BF16) | **6.40 GB** | 61.51 GB | **26.95 GB** |
 | Qwen4-35B-A3B (Unsloth UD-IQ1_S core) | 11.52 GB (IQ4_NL) | **7.68 GB** | 21.27 GB | **17.43 GB** |
 | Gemma 4 E2B (Unsloth Q4_K_M core) | 1.61 GB (Q5_K) | **0.88 GB** | 3.11 GB | **2.37 GB** |
 
-The Qwen model can be downloaded: [ngocchau-ai/Qwen4-35b-NC-z3](https://huggingface.co/ngocchau-ai/Qwen4-35b-NC-z3). The Gemma table was made for testing and is not published.
+Both Qwen models can be downloaded: [ngocchau-ai/Qwen4-35b-NC-z3](https://huggingface.co/ngocchau-ai/Qwen4-35b-NC-z3). The Gemma table was made for testing and is not published.
 
 ## Results
 
@@ -27,10 +28,11 @@ Perplexity change against the "before" model above, same core. Lower is better. 
 
 | | Math | Vietnamese | Code | Wikitext | Geometric mean |
 |---|---|---|---|---|---|
-| Qwen4-35B-A3B | +0.62% | -0.01% | +0.72% | +0.62% | **+0.49%** |
+| Qwen4-35B-A3B, 6.40 GB table | +3.40% | +1.58% | +0.92% | -1.10% | **+1.19%** |
+| Qwen4-35B-A3B, 7.68 GB table | +0.62% | -0.01% | +0.72% | +0.62% | **+0.49%** |
 | Gemma 4 E2B | +0.55% | +1.14% | -1.02% | -2.90% | **-0.57%** |
 
-Qwen generation speed, 4 threads: 5.53 → 5.44 tok/s on a Linux VM, 11.42 → 11.04 tok/s on a Windows laptop (i5-12450H).
+Qwen generation speed with the 6.40 GB table, 8 threads: 9.40 → 9.28 tok/s on a Linux VM. With the 7.68 GB table, 4 threads: 5.53 → 5.44 tok/s on a Linux VM, 11.42 → 11.04 tok/s on a Windows mini PC (i5-12450H). The two tables were measured with different cores and different "before" tables, so their rows cannot be compared with each other.
 
 What these numbers do not show: they measure the change caused by the table, not the loss of the core against the original model. The texts are short (8,192 tokens each), and no task benchmarks were run. The Gemma result is noisy (the 95% interval is 1.6 to 3.1 points either way for each text), so read it as "no measurable loss", not as an improvement.
 
@@ -39,7 +41,7 @@ What these numbers do not show: they measure the change caused by the table, not
 | Platform | Decoder | Running llama.cpp |
 |---|---|---|
 | Linux x86-64 | works | works, tested with the full models |
-| Windows x86-64 | works | works, tested with the full Qwen model |
+| Windows x86-64 | works | works, tested with the full Qwen model (7.68 GB table) |
 | Linux ARM64 | tested in CI | mounting tested in CI; not tried with a real model |
 | macOS (Apple silicon) | tested in CI | **not available, help wanted** |
 | GPU decoding | **not available, help wanted** | the core was only tested on CPU (`-ngl 0`) |

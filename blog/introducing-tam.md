@@ -27,7 +27,7 @@ The other half is getting it into llama.cpp without patching it. A small program
 | Qwen4-35B-A3B, Unsloth UD-IQ1_S core | 21.27 GB | **17.43 GB** | **+0.49%** |
 | Gemma 4 E2B, Unsloth Q4_K_M core | 3.11 GB | **2.37 GB** | **-0.57%** (within the noise) |
 
-Both comparisons use the same core with its original table as the reference. Qwen ran at 98% of its original speed on a Linux VM and at 97% on a Windows laptop.
+Both comparisons use the same core with its original table as the reference. Qwen ran at 98% of its original speed on a Linux VM and at 97% on a Windows mini PC.
 
 We also asked the compressed Qwen model to write a complete web page in Vietnamese: a table with search and sorting, a chart, a form with checks and a live clock. The page worked, with a few small mistakes in the content.
 

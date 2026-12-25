@@ -27,4 +27,4 @@ jobs:
       - shell: bash
         run: g++ -O3 -s -static -std=c++17 -mavx2 -mfma -mf16c src/z3run_windows.cpp -o z3run.exe -lshell32
       - shell: bash
-        run: ./z3run.exe tests/small.z3 --check | tee out.txt && grep -q "fingerprint ad5dabcafd358c2c" out.txt
+        run: for n in small small4; do ./z3run.exe tests/$n.z3 --check | tee out.txt && grep -q "fingerprint $(cat tests/$n.fingerprint)" out.txt || exit 1; done

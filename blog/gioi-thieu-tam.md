@@ -27,7 +27,7 @@ Nửa còn lại là đưa bảng vào llama.cpp mà không phải sửa nó. Ch
 | Qwen4-35B-A3B, lõi UD-IQ1_S của Unsloth | 21,27 GB | **17,43 GB** | **+0,49%** |
 | Gemma 4 E2B, lõi Q4_K_M của Unsloth | 3,11 GB | **2,37 GB** | **-0,57%** (trong phạm vi sai số) |
 
-Cả hai phép so sánh đều lấy mốc là cùng phần lõi đó với bảng ban đầu. Qwen đạt 98% tốc độ ban đầu trên máy ảo Linux và 97% trên laptop Windows.
+Cả hai phép so sánh đều lấy mốc là cùng phần lõi đó với bảng ban đầu. Qwen đạt 98% tốc độ ban đầu trên máy ảo Linux và 97% trên mini PC Windows.
 
 Chúng tôi cũng yêu cầu model Qwen đã nén viết một trang web hoàn chỉnh bằng tiếng Việt, có bảng tìm kiếm và sắp xếp, biểu đồ, biểu mẫu kiểm tra dữ liệu và đồng hồ chạy. Trang hoạt động tốt, chỉ có vài lỗi nhỏ về nội dung.
 

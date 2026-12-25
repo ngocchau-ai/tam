@@ -1,6 +1,6 @@
 // Shared by every reader: maps a compressed table and produces any byte range of the BF16 GGUF file it stands for.
 #pragma once
-#include "codec.h"
+#include "codec4.h"
 #include <atomic>
 #include <chrono>
 #include <string>
@@ -20,32 +20,60 @@ static bool cpu_ok() { return true; }
 #endif
 
 struct ZTable {
-    Tab T; Head H; const uint8_t * M = nullptr; uint64_t start = 0, vsize = 0;
+    Tab T; Tab4 T4[2]; Head H; Head4 H4; bool v4 = false; // v4: second format
+    const uint8_t * M = nullptr; uint64_t hsize = 0, start = 0, vsize = 0;
 
     // returns null on success, otherwise a message
     const char * open(const uint8_t * m, uint64_t size) {
         if (!cpu_ok()) return "this program needs a CPU with AVX2, FMA and F16C";
         if (size < sizeof H) return "not a table file";
+        if (!memcmp(m, "ZTAB4\0\0", 8)) return open4(m, size);
         memcpy(&H, m, sizeof H);
         if (memcmp(H.magic, "ZTAB3\0", 6)) return "not a table file";
         if (H.S < 16 || H.S > 158 || H.ghead < 24 || H.ghead > 1 << 20 || !H.rows || H.rows > 1ull << 40) return "damaged table header";
         for (auto & f : H.f) { uint32_t s = 0; for (uint16_t x : f) { if (!x) return "damaged table header"; s += x; } if (s != 16384) return "damaged table header"; }
-        start = sizeof H + H.ghead;
+        hsize = sizeof H; start = hsize + H.ghead;
         if (size != start + H.rows * (H.S + 2)) return "the table file is incomplete, download it again";
         if (memcmp(m + sizeof H, "GGUF", 4)) return "damaged table header";
         memcpy(T.f, H.f, sizeof T.f); T.init(); M = m; vsize = H.ghead + H.rows * 256;
         return nullptr;
     }
 
+    const char * open4(const uint8_t * m, uint64_t size) {
+        const char * bad = "damaged table header";
+        if (size < sizeof H4) return "not a table file";
+        memcpy(&H4, m, sizeof H4);
+        if (H4.groups < 1 || H4.groups > 2 || H4.ghead < 24 || H4.ghead > 1 << 20 || !H4.rows || H4.rows > 1ull << 40) return bad;
+        uint64_t n = 0, body = 0;
+        for (uint32_t i = 0; i < H4.groups; ++i) {
+            const Group4 & g = H4.g[i];
+            if (g.S < 16 || g.S > 160 || !g.rows || g.rows > H4.rows || !T4[i].init(g)) return bad;
+            n += g.rows; body += g.rows * g.S;
+        }
+        if (n != H4.rows) return bad;
+        hsize = sizeof H4; start = hsize + H4.ghead;
+        if (size != start + body) return "the table file is incomplete, download it again";
+        if (memcmp(m + hsize, "GGUF", 4)) return bad;
+        H.ghead = H4.ghead; H.rows = H4.rows; v4 = true; M = m; vsize = H.ghead + H.rows * 256;
+        return nullptr;
+    }
+
+    void row(uint64_t r, float * y) const {
+        if (!v4) { T.decode(M + start + r * (H.S + 2), H.S, y); return; }
+        const Group4 & a = H4.g[0], & b = H4.g[1];
+        if (r < a.rows) T4[0].decode(M + start + r * a.S, a.S, y);
+        else T4[1].decode(M + start + a.rows * a.S + (r - a.rows) * b.S, b.S, y);
+    }
+
     // bytes [off, off + len) of the virtual BF16 GGUF file
     void read(uint64_t off, size_t len, uint8_t * o) const {
         while (len) {
             size_t n;
-            if (off < H.ghead) { n = std::min<uint64_t>(len, H.ghead - off); memcpy(o, M + sizeof H + off, n); }
+            if (off < H.ghead) { n = std::min<uint64_t>(len, H.ghead - off); memcpy(o, M + hsize + off, n); }
             else {
                 const uint64_t p = off - H.ghead, r = p / 256; const size_t i = p % 256; n = std::min(len, 256 - i);
                 float y[128]; uint16_t b[128];
-                T.decode(M + start + r * (H.S + 2), H.S, y);
+                row(r, y);
                 for (int j = 0; j < 128; ++j) { uint32_t u; memcpy(&u, &y[j], 4); u += 0x7fff + ((u >> 16) & 1); b[j] = uint16_t(u >> 16); } // round to nearest, ties to even
                 memcpy(o, (uint8_t *) b + i, n);
             }

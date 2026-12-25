@@ -1,13 +1,17 @@
 # The `.z3` file format
 
-All numbers are little-endian. [`src/codec.h`](../src/codec.h) is the reference decoder.
+All numbers are little-endian. There are two versions. The first 8 bytes tell them apart: `ZTAB3` or `ZTAB4`, followed by zero bytes. The 5.3x and 6.1x tables use the first one, the 6.4x table the second.
+
+# First format, `ZTAB3`
+
+[`src/codec.h`](../src/codec.h) is the reference decoder.
 
 ## Layout
 
 | Offset | Size | Content |
 |---|---|---|
 | 0 | 8 | `ZTAB3` followed by zero bytes |
-| 8 | 4 | `S`, bytes of coded symbols per block (46 in current files) |
+| 8 | 4 | `S`, bytes of coded symbols per block (46 in the 5.3x table, 40 in the 6.1x table) |
 | 12 | 4 | `G`, size of the GGUF header that follows |
 | 16 | 8 | number of blocks |
 | 24 | 248 | symbol frequencies, `uint16[4][31]`; each group of 31 sums to 16384 |
@@ -34,6 +38,40 @@ A block is a half-precision scale (2 bytes) followed by `S` bytes of range-coded
 
 Steps 1 and 2 use integers only. Steps 3 to 5 use additions and multiplications that must not be fused or reordered if you want bit-exact output.
 
-## Checking a decoder
+# Second format, `ZTAB4`
 
-`tests/small.z3` holds the first 4,096 blocks of the Qwen4-35B-A3B table. Its fingerprint is `ad5dabcafd358c2c`. The full table in [Qwen4-35b-NC-z3](https://huggingface.co/ngocchau-ai/Qwen4-35b-NC-z3) has fingerprint `04641588df158ebb`. The fingerprint is defined by `ZTable::check` in [`src/ztab.h`](../src/ztab.h). `z3check table.z3 out.gguf` writes the decoded file if you want to compare values.
+[`src/codec4.h`](../src/codec4.h) is the reference decoder. Blocks still hold 128 values and are still independent. What changed: the trellis has 256 states instead of 4, and the scale takes 4 bits instead of 16.
+
+## Layout
+
+| Offset | Size | Content |
+|---|---|---|
+| 0 | 8 | `ZTAB4` followed by zero bytes |
+| 8 | 4 | number of groups, 1 or 2 |
+| 12 | 4 | `G`, size of the GGUF header that follows |
+| 16 | 8 | number of blocks |
+| 24 | 2 × 208 | the group records; the second one is unused if there is only one group |
+| 440 | `G` | header of the GGUF file that the table stands for, padding included |
+| 440 + `G` | | the blocks of group 1, then those of group 2 |
+
+A group is a run of consecutive blocks with the same size. Its record holds:
+
+| Offset | Size | Content |
+|---|---|---|
+| 0 | 8 | number of blocks in the group |
+| 8 | 4 | `S`, bytes per block (40 in the 6.4x table) |
+| 12 | 4 | unused, zero |
+| 16 | 64 | `float32[16]`, the scales |
+| 80 | 128 | symbol frequencies, `uint16[2][32]`; each group of 32 sums to 16384 |
+
+## Decoding a block
+
+A block is `S` bytes of range-coded data; the scale is part of it.
+
+1. **Start.** `code` is the first 8 bytes, most significant first. The top 4 bits of `code` are the scale index; clear them. `range` = 2^60. `state` = 0. Bytes past the end count as zero.
+2. **For each of the 128 positions:** let `q = state & 1`. Decode a symbol `i` exactly as in the first format, using the frequencies of `q`. The value is `2 * (i - 16) + q`. The next state is `(state >> 1) ^ (0xA6 if state & 1) ^ (0x79 if i & 1)`.
+3. **Transform, scale, BF16.** As in the first format, with the scale taken from the group record.
+
+# Checking a decoder
+
+`tests/small.z3` holds the first 4,096 blocks of the Qwen4-35B-A3B table. Its fingerprint is `ad5dabcafd358c2c`. The full table in [Qwen4-35b-NC-z3](https://huggingface.co/ngocchau-ai/Qwen4-35b-NC-z3) has fingerprint `04641588df158ebb`. For the second format, `tests/small4.z3` holds the first 4,096 blocks of the 6.4x table, with fingerprint `64d43f9dbc90df84`; the full 6.4x table has fingerprint `0fd836375e661af4`. The fingerprint is defined by `ZTable::check` in [`src/ztab.h`](../src/ztab.h). `z3check table.z3 out.gguf` writes the decoded file if you want to compare values.
