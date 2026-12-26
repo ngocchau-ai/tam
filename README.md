@@ -34,6 +34,17 @@ Perplexity change against the "before" model above, same core. Lower is better. 
 
 Qwen generation speed with the 6.40 GB table, 8 threads: 9.40 → 9.28 tok/s on a Linux VM. With the 7.68 GB table, 4 threads: 5.53 → 5.44 tok/s on a Linux VM, 11.42 → 11.04 tok/s on a Windows mini PC (i5-12450H). The two tables were measured with different cores and different "before" tables, so their rows cannot be compared with each other.
 
+### On a GPU (Google Colab, Tesla T4)
+
+Published Qwen files read through `z3run`, official CUDA build of llama.cpp b13683, eight texts of 32 windows, against the same core with Qwen's original BF16 table. The core runs on the GPU; the table is decoded on the CPU.
+
+| Table | Perplexity | Prompt | Generation |
+|---|---|---|---|
+| 6.40 GB (Q4 core, `-ngl 99 -ncmoe 14`) | **+0.67%** | 90.9 → 95.5 tok/s | 15.46 → 15.88 tok/s |
+| 7.68 GB (Unsloth UD-IQ1_S core, `-ngl 99`) | **+0.33%** | 147.0 → **133.1 tok/s** | 43.45 → 42.90 tok/s |
+
+The worst single text is math: +2.96% with the 6.40 GB table, +0.87% with the 7.68 GB table. The 7.68 GB table slows prompt reading by 9.5%. The small gains of the 6.40 GB table should be read as run-to-run variation, not as a speed-up. Intervals and the 6.1x build are on the [model page](https://huggingface.co/ngocchau-ai/Qwen4-35b-NC-z3).
+
 What these numbers do not show: they measure the change caused by the table, not the loss of the core against the original model. The texts are short (8,192 tokens each), and no task benchmarks were run. The Gemma result is noisy (the 95% interval is 1.6 to 3.1 points either way for each text), so read it as "no measurable loss", not as an improvement.
 
 ## Status
@@ -44,7 +55,7 @@ What these numbers do not show: they measure the change caused by the table, not
 | Windows x86-64 | works | works, tested with the full Qwen model (7.68 GB table) |
 | Linux ARM64 | tested in CI | mounting tested in CI; not tried with a real model |
 | macOS (Apple silicon) | tested in CI | **not available, help wanted** |
-| GPU decoding | **not available, help wanted** | the core was only tested on CPU (`-ngl 0`) |
+| GPU decoding | **not available, help wanted** | works with the core on an NVIDIA GPU and the table decoded on the CPU; tested on a Tesla T4 |
 
 ## Use
 
