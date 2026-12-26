@@ -1,6 +1,6 @@
 # The `.z3` file format
 
-All numbers are little-endian. There are two versions. The first 8 bytes tell them apart: `ZTAB3` or `ZTAB4`, followed by zero bytes. The 5.3x and 6.1x tables use the first one, the 6.4x table the second.
+All numbers are little-endian. There are three versions. The first 8 bytes tell them apart: `ZTAB3`, `ZTAB4` or `ZTAB5`, followed by zero bytes. The 5.3x and 6.1x tables of Qwen4-35B-A3B use the first one, its 6.4x table the second. The third is for tables whose rows the model normalises after lookup, such as those of Hy4.1-flash.
 
 # First format, `ZTAB3`
 
@@ -72,6 +72,24 @@ A block is `S` bytes of range-coded data; the scale is part of it.
 2. **For each of the 128 positions:** let `q = state & 1`. Decode a symbol `i` exactly as in the first format, using the frequencies of `q`. The value is `2 * (i - 16) + q`. The next state is `(state >> 1) ^ (0xA6 if state & 1) ^ (0x79 if i & 1)`.
 3. **Transform, scale, BF16.** As in the first format, with the scale taken from the group record.
 
+# Third format, `ZTAB5`
+
+[`src/codec5.h`](../src/codec5.h) is the reference decoder. A block is one table row of any width up to 128, and there is no transform and no scale: the decoded row is only proportional to the original one. Use it only when the model normalises each row after lookup.
+
+| Offset | Size | Content |
+|---|---|---|
+| 0 | 8 | `ZTAB5` followed by zero bytes |
+| 8 | 4 | `W`, values per row (96 for Hy4.1-flash) |
+| 12 | 4 | `S`, bytes per row (24 at 8x) |
+| 16 | 4 | `G`, size of the GGUF header that follows |
+| 20 | 4 | zero |
+| 24 | 8 | number of rows |
+| 32 | 128 | symbol frequencies, `uint16[2][32]`; each group of 32 sums to 16384 |
+| 160 | `G` | header of the GGUF file that the table stands for, padding included |
+| 160 + `G` | rows × `S` | the rows |
+
+A row is decoded like a block of the second format, with two differences: `code` keeps all of its 64 bits and `range` starts at 2^64 - 1, because there is no scale index, and only `W` positions are read. The symbol values are the result. They are small integers, so BF16 holds them exactly.
+
 # Checking a decoder
 
-`tests/small.z3` holds the first 4,096 blocks of the Qwen4-35B-A3B table. Its fingerprint is `ad5dabcafd358c2c`. The full table in [Qwen4-35b-NC-z3](https://huggingface.co/ngocchau-ai/Qwen4-35b-NC-z3) has fingerprint `04641588df158ebb`. For the second format, `tests/small4.z3` holds the first 4,096 blocks of the 6.4x table, with fingerprint `64d43f9dbc90df84`; the full 6.4x table has fingerprint `0fd836375e661af4`. The fingerprint is defined by `ZTable::check` in [`src/ztab.h`](../src/ztab.h). `z3check table.z3 out.gguf` writes the decoded file if you want to compare values.
+`tests/small.z3` holds the first 4,096 blocks of the Qwen4-35B-A3B table. Its fingerprint is `ad5dabcafd358c2c`. The full table in [Qwen4-35b-NC-z3](https://huggingface.co/ngocchau-ai/Qwen4-35b-NC-z3) has fingerprint `04641588df158ebb`. For the second format, `tests/small4.z3` holds the first 4,096 blocks of the 6.4x table, with fingerprint `64d43f9dbc90df84`; the full 6.4x table has fingerprint `0fd836375e661af4`. For the third format, `tests/small5.z3` holds 4,096 rows of random numbers, with fingerprint `87b30b892a50dd79`. The fingerprint is defined by `ZTable::check` in [`src/ztab.h`](../src/ztab.h). `z3check table.z3 out.gguf` writes the decoded file if you want to compare values.

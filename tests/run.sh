@@ -2,11 +2,11 @@
 # usage: tests/run.sh <z3check> [z3run]   the second one also tests the mounted file (Linux, needs fuse3)
 set -e
 d=$(dirname "$0")
-for n in small small4; do # first and second block format
+for n in small small4 small5; do # first, second and third block format
     t=$(mktemp -d)
     "$1" "$d/$n.z3" "$t/ref.gguf" | tee "$t/out"
     grep -q "fingerprint $(cat "$d/$n.fingerprint")" "$t/out"
-    head -c 100000 "$d/$n.z3" > "$t/cut.z3"
+    head -c 50000 "$d/$n.z3" > "$t/cut.z3"
     if "$1" "$t/cut.z3" 2>/dev/null; then echo "a cut file was accepted"; exit 1; fi
     if [ -n "$2" ]; then
         mkdir "$t/m"; "$2" "$d/$n.z3" --mount "$t/m" & p=$!

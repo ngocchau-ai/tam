@@ -75,9 +75,15 @@ g++ -O3 -s -static -std=c++17 -mavx2 -mfma -mf16c src/z3run_windows.cpp -o z3run
 .\z3run.exe table.z3 -- C:\path\to\llama-server.exe -m core.gguf -c 4096
 ```
 
-`z3run` adds `--ple <table>` to the command and cleans up when the program exits. `--mount` only shows the table, for programs you start yourself. `--check` decodes the whole table and prints its fingerprint. Ready-made programs are in the Hugging Face repository.
+`z3run` adds `--ple <table>` to the command and cleans up when the program exits. `--mount` only shows the table, for programs you start yourself. `--check` decodes the whole table and prints its fingerprint. Ready-made programs are in the Hugging Face repository. The source here also reads the third table format, made for Hy4.1-flash; no table in that format is published yet.
 
 llama.cpp reads tables of 4 GiB or less into memory in full. Add `--lazy-mode on` to read them row by row.
+
+## Engines
+
+Tam is independent of any engine. It works with unmodified llama.cpp today.
+
+We also invite you to try the compressed models on [Cautreo](https://github.com/ngocchau-ai/Cautreo), our open-source engine for machines with little memory, and to contribute there. Its support for `.z3` tables is at an early stage: it is on the branch `feat/qwen4-iq1s-final3-20261225`, reads the first table format only, and takes token numbers instead of text for Qwen4. The [public discussion](https://huggingface.co/ngocchau-ai/Qwen4-35b-NC-z3/discussions/1) has the steps and the open tasks.
 
 ## What is open
 
@@ -85,7 +91,7 @@ The decoder, the readers and the file format are open under Apache-2.0. The comp
 
 ## Help wanted
 
-We are looking for people to bring Tam to **macOS, ARM and GPUs**. [CONTRIBUTING.md](CONTRIBUTING.md) lists the tasks and how to check your work.
+We are looking for people to bring Tam to **macOS, ARM and GPUs**. [CONTRIBUTING.md](CONTRIBUTING.md) lists the tasks and how to check your work. Results from your machine, good or bad, are welcome in the [discussion](https://huggingface.co/ngocchau-ai/Qwen4-35b-NC-z3/discussions/1).
 
 ## Licence and credits
 
