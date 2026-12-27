@@ -18,10 +18,16 @@ Tam stores the table in a `.z3` file at 2 to 3 bits per value. The `z3run` progr
 |---|---|---|---|---|
 | Qwen4-35B-A3B (own Q4 core) | 40.96 GB (BF16) | **6.40 GB** | 61.51 GB | **26.95 GB** |
 | Qwen4-35B-A3B (Unsloth UD-IQ1_S core) | 11.52 GB (IQ4_NL) | **7.68 GB** | 21.27 GB | **17.43 GB** |
-| Hy4.1-flash (Xylolabs IQ2_M core) | 126.72 GB (BF16) | **15.84 GB** | 183.0 GB | **72.1 GB** |
+| Hy4.1-flash (own Q2 core) | 126.72 GB (BF16) | **15.84 GB** | 182.2 GB | **71.3 GB** |
 | Gemma 4 E2B (Unsloth Q4_K_M core) | 1.61 GB (Q5_K) | **0.88 GB** | 3.11 GB | **2.37 GB** |
 
-Both Qwen models can be downloaded: [ngocchau-ai/Qwen4-35b-NC-z3](https://huggingface.co/ngocchau-ai/Qwen4-35b-NC-z3). The Hy4.1-flash table is at [ngocchau-ai/Hy4.1-flash-NC-z3](https://huggingface.co/ngocchau-ai/Hy4.1-flash-NC-z3); its core comes from [Xylolabs](https://huggingface.co/Xylolabs/Hy4.1-flash-GGUF). The Gemma table was made for testing and is not published.
+**Download.** Each repository holds everything its models need: the core, the table and the program that reads it. No model files from another repository are required.
+
+- [ngocchau-ai/Qwen4-35b-NC-z3](https://huggingface.co/ngocchau-ai/Qwen4-35b-NC-z3): both Qwen builds above, 26.95 GB or 17.43 GB.
+- [ngocchau-ai/Hy4.1-flash-NC-z3](https://huggingface.co/ngocchau-ai/Hy4.1-flash-NC-z3): Hy4.1-flash, 71.3 GB.
+- [ngocchau-ai/Qwen4-35b-BEN-12x-archive](https://huggingface.co/ngocchau-ai/Qwen4-35b-BEN-12x-archive): an experiment with the whole Qwen model, core included, in **9.28 GB** (12x smaller than BF16). It clearly loses quality (perplexity +40% against our Q4 core with the original table). It uses a different format that `z3run` does not read, so it comes with its own llama.cpp programs for Windows and Linux (CPU with AVX2 only).
+
+The Gemma table was made for testing and is not published.
 
 ## Results
 
@@ -46,7 +52,7 @@ Published Qwen files read through `z3run`, official CUDA build of llama.cpp b136
 
 The worst single text is math: +2.96% with the 6.40 GB table, +0.87% with the 7.68 GB table. The 7.68 GB table slows prompt reading by 9.5%. The small gains of the 6.40 GB table should be read as run-to-run variation, not as a speed-up. Intervals and the 6.1x build are on the [model page](https://huggingface.co/ngocchau-ai/Qwen4-35b-NC-z3).
 
-**Hy4.1-flash, 15.84 GB table**, same machine and method, 2-bit core with the experts read from disk (`-ngl 99 -cmoe -lzm on`): perplexity **+0.92%** against Tencent's original BF16 rows (95% interval -0.43% to +2.26%, worst single text math +4.18%). The 56 GB core does not fit into the 13.6 GB of RAM there, so generation is very slow: 0.16 tok/s, and 0.17 tok/s with a 35.6 GB 4-bit table. Details are on the [model page](https://huggingface.co/ngocchau-ai/Hy4.1-flash-NC-z3).
+**Hy4.1-flash, 15.84 GB table**, same machine and method, own 2-bit core with the experts read from disk (`-ngl 99 -cmoe -lzm on`): perplexity **+1.16%** against Tencent's original BF16 rows (95% interval +0.08% to +2.28%, worst single text +3.06%). The 55 GB core does not fit into the memory there, so generation is very slow: 0.17 tok/s. Details are on the [model page](https://huggingface.co/ngocchau-ai/Hy4.1-flash-NC-z3).
 
 What these numbers do not show: they measure the change caused by the table, not the loss of the core against the original model. The texts are short (8,192 tokens each), and no task benchmarks were run. The Gemma result is noisy (the 95% interval is 1.6 to 3.1 points either way for each text), so read it as "no measurable loss", not as an improvement.
 
